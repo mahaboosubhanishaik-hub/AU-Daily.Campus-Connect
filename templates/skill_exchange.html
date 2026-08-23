@@ -57,7 +57,7 @@
             <article class="card h-100 border-0 shadow-sm rounded-4">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-start gap-3 mb-3">
-                        <img src="{{ url_for('static', filename='media/' + (card.student.profile_pic or 'default.jpg')) }}" class="rounded-circle border" style="width:54px;height:54px;object-fit:cover;" alt="{{ card.student.name }} profile picture">
+                        <img src="{{ profile_pic_url(card.student.profile_pic, card.student.name) }}" class="rounded-circle border" style="width:54px;height:54px;object-fit:cover;" alt="{{ card.student.name }} profile picture">
                         <div class="flex-grow-1">
                             <h5 class="fw-bold mb-1">{{ card.skill.skill_name }}</h5>
                             <a href="{{ url_for('main.view_profile', student_id=card.student.student_id) }}" class="text-decoration-none fw-semibold">{{ card.student.name }}</a>

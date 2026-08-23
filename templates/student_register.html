@@ -14,7 +14,6 @@
                 </div>
 
                 <form method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label fw-bold small text-muted ps-1">REGISTRATION ID</label>
@@ -55,12 +54,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold small text-muted ps-1">PASSWORD</label>
-                        <div class="input-group">
-                            <input type="password" name="password" id="password" class="form-control bg-light border-0 py-2 rounded-start-3" placeholder="Create a strong password" required>
-                            <span class="input-group-text bg-light border-0 rounded-end-3" onclick="togglePassword()" style="cursor: pointer;">
-                                <i class="fas fa-eye text-muted" id="toggleIcon"></i>
-                            </span>
-                        </div>
+                        <input type="password" name="password" class="form-control bg-light border-0 py-2 rounded-3" placeholder="Create a strong password" required>
                     </div>
 
                     <div class="mb-4">
@@ -69,15 +63,8 @@
                         <div class="form-text small text-muted ms-1">Upload a clear photo for your ID card (optional).</div>
                     </div>
 
-                    <div class="form-check mb-4">
-                        <input class="form-check-input" type="checkbox" id="privacyConsent" name="privacy_consent" value="yes" required>
-                        <label class="form-check-label small text-muted" for="privacyConsent">
-                            I have read and agree to the <a href="{{ url_for('privacy_policy') }}" target="_blank" class="text-primary fw-bold">Privacy Policy</a>.
-                        </label>
-                    </div>
-
                     <div class="d-grid gap-2 mb-4">
-                        <button type="submit" class="btn btn-success rounded-pill py-2 fw-bold shadow-sm">Register Account</button>
+                        <button type="submit" class="btn btn-primary rounded-pill py-2 fw-bold shadow-sm">Register Account</button>
                     </div>
 
                     <div class="text-center">
@@ -88,21 +75,4 @@
         </div>
     </div>
 </div>
-
-<script>
-    function togglePassword() {
-        const passwordInput = document.getElementById('password');
-        const icon = document.getElementById('toggleIcon');
-        
-        if (passwordInput.type === 'password') {
-            passwordInput.type = 'text';
-            icon.classList.remove('fa-eye');
-            icon.classList.add('fa-eye-slash');
-        } else {
-            passwordInput.type = 'password';
-            icon.classList.remove('fa-eye-slash');
-            icon.classList.add('fa-eye');
-        }
-    }
-</script>
 {% endblock %}

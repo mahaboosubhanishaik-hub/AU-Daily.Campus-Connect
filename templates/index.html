@@ -60,13 +60,14 @@
                 {% endif %}
                 
                 <!-- Event Media -->
-                {% if event.image_file %}
+                {% set event_media_url = media_url(event.image_file) %}
+                {% if event_media_url %}
                     {% if event.is_video %}
                         <video class="event-img" controls>
-                            <source src="{{ url_for('static', filename='media/' + event.image_file) }}" type="video/mp4">
+                            <source src="{{ event_media_url }}" type="video/mp4">
                         </video>
                     {% else %}
-                        <img src="{{ url_for('static', filename='media/' + event.image_file) }}" class="event-img" alt="{{ event.title }}">
+                        <img src="{{ event_media_url }}" class="event-img" alt="{{ event.title }}">
                     {% endif %}
                 {% else %}
                     <div class="event-img bg-light d-flex align-items-center justify-content-center text-muted">

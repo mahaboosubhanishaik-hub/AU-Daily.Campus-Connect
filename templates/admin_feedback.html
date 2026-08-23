@@ -4,14 +4,33 @@
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold mb-0">Student Feedback</h3>
-        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i> Back to Dashboard</a>
+        <div>
+            <button type="submit" form="bulkDeleteFeedbackForm" id="bulkDeleteFeedbackBtn" class="btn btn-danger btn-sm me-2">
+                <i class="fas fa-trash-alt me-1"></i> Delete Selected
+            </button>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i> Back to Dashboard</a>
+        </div>
     </div>
+
+    <form id="bulkDeleteFeedbackForm" action="{{ url_for('delete_feedback_bulk') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    </form>
+
+    {% if feedbacks %}
+    <div class="form-check mb-3">
+        <input type="checkbox" class="form-check-input" id="selectAllFeedback">
+        <label class="form-check-label small text-muted" for="selectAllFeedback">Select all feedback</label>
+    </div>
+    {% endif %}
 
     <div class="row">
         {% for feedback, student_name, student_dept in feedbacks %}
         <div class="col-md-6 col-lg-4 mb-4">
             <div class="card shadow-sm border-0 h-100 rounded-4">
                 <div class="card-body d-flex flex-column">
+                    <div class="form-check align-self-end">
+                        <input type="checkbox" class="form-check-input feedback-checkbox" name="feedback_ids" value="{{ feedback.id }}" form="bulkDeleteFeedbackForm" aria-label="Select feedback #{{ feedback.id }}">
+                    </div>
                     <div class="mb-3 text-primary"><i class="fas fa-quote-left fa-2x opacity-25"></i></div>
                     <p class="card-text flex-grow-1">"{{ feedback.content }}"</p>
                     {% if feedback.admin_response %}
@@ -22,6 +41,10 @@
                         <label class="form-label small fw-bold">Reply to student</label>
                         <textarea class="form-control form-control-sm mb-2" name="reply" rows="2" maxlength="2000" required placeholder="Write an admin response..."></textarea>
                         <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-paper-plane me-1"></i> Send reply</button>
+                    </form>
+                    <form action="{{ url_for('delete_feedback', id=feedback.id) }}" method="POST" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-outline-danger btn-sm" type="submit" onclick="return confirm('Are you sure you want to delete this feedback?')"><i class="fas fa-trash-alt me-1"></i> Delete</button>
                     </form>
                     <hr class="opacity-10">
                     <div class="d-flex justify-content-between align-items-end">
@@ -43,4 +66,40 @@
         {% endfor %}
     </div>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectAll = document.getElementById('selectAllFeedback');
+        const checkboxes = document.querySelectorAll('.feedback-checkbox');
+        const bulkDeleteForm = document.getElementById('bulkDeleteFeedbackForm');
+
+        function updateButtonState() {
+            if (selectAll) {
+                selectAll.checked = checkboxes.length > 0 && Array.from(checkboxes).every(cb => cb.checked);
+            }
+        }
+
+        if (selectAll) {
+            selectAll.addEventListener('change', function() {
+                checkboxes.forEach(cb => cb.checked = this.checked);
+                updateButtonState();
+            });
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener('change', updateButtonState));
+
+        if (bulkDeleteForm) {
+            bulkDeleteForm.addEventListener('submit', function(event) {
+                const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+                if (!anyChecked) {
+                    event.preventDefault();
+                    alert('Please select at least one feedback to delete.');
+                    return;
+                }
+                if (!confirm('Are you sure you want to delete the selected feedback?')) {
+                    event.preventDefault();
+                }
+            });
+        }
+    });
+</script>
 {% endblock %}

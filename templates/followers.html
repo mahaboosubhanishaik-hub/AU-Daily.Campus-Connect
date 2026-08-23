@@ -23,7 +23,7 @@
             <div class="list-group list-group-flush">
                 {% for user in users_list %}
                 <div class="list-group-item d-flex align-items-center py-3">
-                    <img src="{{ url_for('static', filename='media/' + (user.profile_pic or 'default.jpg')) }}" class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover;" alt="{{ user.name }} profile picture">
+                    <img src="{{ profile_pic_url(user.profile_pic, user.name) }}" class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover;" alt="{{ user.name }} profile picture">
                     <div class="flex-grow-1">
                         <h6 class="mb-0 fw-bold">
                             <a href="{{ url_for('main.view_profile', student_id=user.student_id) }}" class="text-decoration-none text-dark">

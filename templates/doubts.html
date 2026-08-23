@@ -28,7 +28,8 @@
                                     <div>
                                         <h6 class="mb-0 fw-bold">
                                             {% if session.get('admin') %}
-                                                {{ doubt.author_name }} ({{ doubt.user_id }}) <span class="badge bg-danger ms-1" style="font-size: 0.6em;">Admin View</span>
+                                                {{ doubt.display_name }} ({{ doubt.user_id or 'Unknown ID' }}) <span class="badge bg-danger ms-1" style="font-size: 0.6em;">Admin View</span>
+                                                <small class="d-block text-muted">{{ doubt.display_department }}</small>
                                             {% else %}
                                                 Anonymous Student
                                             {% endif %}
@@ -55,12 +56,13 @@
                             
                             <p class="card-text mb-3" style="white-space: pre-wrap;">{{ doubt.content }}</p>
                             
-                            {% if doubt.file_path %}
+                            {% set doubt_file_url = media_url(doubt.file_path) %}
+                            {% if doubt_file_url %}
                                 <div class="mb-4">
                                     {% if doubt.is_image %}
-                                        <img src="{{ url_for('static', filename='media/' + doubt.file_path) }}" class="img-fluid rounded-3 border shadow-sm" style="max-height: 350px; object-fit: contain;">
+                                        <img src="{{ doubt_file_url }}" class="img-fluid rounded-3 border shadow-sm" style="max-height: 350px; object-fit: contain;">
                                     {% else %}
-                                        <a href="{{ url_for('static', filename='media/' + doubt.file_path) }}" class="btn btn-outline-secondary btn-sm rounded-pill fw-bold" download><i class="fas fa-file-download me-1"></i> Download Attachment</a>
+                                        <a href="{{ doubt_file_url }}" class="btn btn-outline-secondary btn-sm rounded-pill fw-bold" download><i class="fas fa-file-download me-1"></i> Download Attachment</a>
                                     {% endif %}
                                 </div>
                             {% endif %}

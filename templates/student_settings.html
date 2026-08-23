@@ -48,7 +48,7 @@
         <div class="card border-0 shadow-sm mb-4 overflow-hidden">
             <div class="card-body p-4 text-center">
                 <div class="profile-photo-wrap mb-3">
-                    <img src="{{ url_for('static', filename='media/' + (student.profile_pic or 'default.jpg')) }}" class="profile-photo rounded-circle border shadow-sm" alt="Profile picture">
+                    <img src="{{ profile_pic_url(student.profile_pic, student.name) }}" class="profile-photo rounded-circle border shadow-sm" alt="Profile picture">
                     <label class="photo-icon-btn photo-change-btn bg-primary text-white" for="profilePicInput" title="Choose new photo" aria-label="Choose new photo"><i class="fas fa-camera"></i></label>
                     {% if student.profile_pic %}
                     <form action="{{ url_for('remove_profile_pic') }}" method="POST">

@@ -12,11 +12,13 @@
 
             <div class="bg-white rounded-4 shadow-sm mb-4">
                 <div class="p-4">
-                    {% if project.image_file %}
-                    <img src="{{ url_for('static', filename='media/' + project.image_file) }}" class="img-fluid rounded-3 mb-4 shadow-sm" alt="{{ project.title }}">
-                    {% elif project.video_file %}
+                    {% set project_image_url = media_url(project.image_file) %}
+                    {% set project_video_url = media_url(project.video_file) %}
+                    {% if project_image_url %}
+                    <img src="{{ project_image_url }}" class="img-fluid rounded-3 mb-4 shadow-sm" alt="{{ project.title }}">
+                    {% elif project_video_url %}
                     <video controls class="img-fluid rounded-3 mb-4">
-                        <source src="{{ url_for('static', filename='media/' + project.video_file) }}">
+                        <source src="{{ project_video_url }}">
                         Your browser does not support the video tag.
                     </video>
                     {% endif %}

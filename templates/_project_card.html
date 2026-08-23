@@ -1,12 +1,14 @@
 <div class="card h-100 border-0 shadow-sm hover-shadow transition-all rounded-4">
-    {% if project.image_file %}
+    {% set project_image_url = media_url(project.image_file) %}
+    {% set project_video_url = media_url(project.video_file) %}
+    {% if project_image_url %}
     <a href="{{ url_for('main.view_project', project_id=project.id) }}">
-        <img src="{{ url_for('static', filename='media/' + project.image_file) }}" class="card-img-top rounded-top-4" style="height: 200px; object-fit: cover;" alt="{{ project.title }}">
+        <img src="{{ project_image_url }}" class="card-img-top rounded-top-4" style="height: 200px; object-fit: cover;" alt="{{ project.title }}">
     </a>
-    {% elif project.video_file %}
+    {% elif project_video_url %}
     <a href="{{ url_for('main.view_project', project_id=project.id) }}">
         <div class="position-relative w-100 h-100 bg-black d-flex align-items-center justify-content-center rounded-top-4" style="height: 200px;">
-            <video src="{{ url_for('static', filename='media/' + project.video_file) }}#t=1.0" class="w-100 h-100" style="object-fit: cover; opacity: 0.7;"></video>
+            <video src="{{ project_video_url }}#t=1.0" class="w-100 h-100" style="object-fit: cover; opacity: 0.7;"></video>
             <div class="position-absolute text-white">
                 <i class="fas fa-play-circle fa-3x shadow-sm"></i>
             </div>

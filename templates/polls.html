@@ -62,7 +62,7 @@
                                 <div class="mt-2 d-flex align-items-center flex-wrap gap-1">
                                     <small class="text-muted me-1" style="font-size: 0.75rem;">Voted by:</small>
                                     {% for voter in option.voters %}
-                                        <img src="{{ url_for('static', filename='media/' + voter.profile_pic) if voter.profile_pic else 'https://ui-avatars.com/api/?name=' + voter.name + '&background=random' }}" 
+                                        <img src="{{ profile_pic_url(voter.profile_pic, voter.name) }}" 
                                              class="rounded-circle border shadow-sm" 
                                              style="width: 24px; height: 24px; object-fit: cover;" 
                                              title="{{ voter.name }}" 

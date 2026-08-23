@@ -5,8 +5,8 @@
             <!-- Profile Pic -->
             <div class="position-relative d-inline-block me-3">
                 <a href="{{ url_for('main.view_profile', student_id=post.user_id) }}" class="text-decoration-none profile-link" data-user-id="{{ post.user_id }}">
-                    {% if post.profile_pic %}
-                        <img src="{{ url_for('static', filename='media/' + post.profile_pic) }}" class="rounded-circle" style="width: 45px; height: 45px; object-fit: cover;">
+                    {% if media_url(post.profile_pic) %}
+                        <img src="{{ media_url(post.profile_pic) }}" class="rounded-circle" style="width: 45px; height: 45px; object-fit: cover;">
                     {% elif post.is_admin %}
                         <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white" style="width: 45px; height: 45px; font-size: 20px;">🛡️</div>
                     {% else %}
@@ -54,15 +54,16 @@
                 </form>
                 {% endif %}
 
-                {% if post.image_file %}
+                {% set post_media_url = media_url(post.image_file) %}
+                {% if post_media_url %}
                 <div class="mt-3">
                     {% if post.is_video %}
                         <video controls class="img-fluid rounded">
-                            <source src="{{ url_for('static', filename='media/' + post.image_file) }}">
+                            <source src="{{ post_media_url }}">
                             Your browser does not support the video tag.
                         </video>
                     {% else %}
-                        <img src="{{ url_for('static', filename='media/' + post.image_file) }}" class="img-fluid rounded" alt="News post image">
+                        <img src="{{ post_media_url }}" class="img-fluid rounded" alt="News post image">
                     {% endif %}
                 </div>
                 {% endif %}

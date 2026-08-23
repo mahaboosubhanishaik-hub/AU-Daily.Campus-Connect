@@ -33,7 +33,7 @@ import hashlib
 import secrets
 import sys, time
 from functools import wraps
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urlparse, urljoin, quote_plus
 from PyPDF2 import PdfReader
 try:
     from pydantic.warnings import ArbitraryTypeWarning
@@ -656,6 +656,29 @@ def remove_uploaded_media(filename):
             os.remove(path)
     except OSError:
         current_app.logger.warning('Could not remove uploaded media: %s', filename)
+
+
+def uploaded_media_exists(filename):
+    """Return True only for public uploads that exist under static/media."""
+    if not filename:
+        return False
+    path = os.path.join(current_app.config['UPLOAD_FOLDER'], os.path.basename(filename))
+    return os.path.isfile(path)
+
+
+def media_url(filename, external=False):
+    """Build a public upload URL only when the referenced file is present."""
+    if not uploaded_media_exists(filename):
+        return None
+    return url_for('static', filename='media/' + os.path.basename(filename), _external=external)
+
+
+def profile_pic_url(filename=None, name='User'):
+    """Use uploaded profile photos when present, otherwise a generated avatar."""
+    uploaded_url = media_url(filename)
+    if uploaded_url:
+        return uploaded_url
+    return 'https://ui-avatars.com/api/?name=' + quote_plus(name or 'User') + '&background=random'
 
 
 def verify_password_and_upgrade(account, submitted_password):
@@ -2334,19 +2357,20 @@ def doubts():
     ).order_by(AnonymousDoubt.timestamp.desc()).limit(50).all()
 
     author_names = {}
+    author_departments = {}
     if 'admin' in session:
         author_ids = {doubt.user_id for doubt in doubts_list}
         for doubt in doubts_list:
             author_ids.update(reply.user_id for reply in doubt.replies if reply.user_id != session.get('admin'))
-        author_names = {
-            student.student_id: student.name
-            for student in Student.query.filter(Student.student_id.in_(author_ids)).all()
-        } if author_ids else {}
+        authors = Student.query.filter(Student.student_id.in_(author_ids)).all() if author_ids else []
+        author_names = {student.student_id: student.name for student in authors}
+        author_departments = {student.student_id: student.department for student in authors}
 
     # Standardize name display for anonymity (Works for both Admin and Student)
     for doubt in doubts_list:
         if 'admin' in session:
             doubt.display_name = author_names.get(doubt.user_id, "Unknown Student")
+            doubt.display_department = author_departments.get(doubt.user_id, "Unknown Department")
         else:
             doubt.display_name = "Anonymous Student"
 
@@ -2805,8 +2829,6 @@ def submit_suggestion():
     if request.method == 'POST':
         content = request.form.get('content')
         category = request.form.get('category')
-        is_anonymous = 'is_anonymous' in request.form
-
         if not content or not category:
             flash("Suggestion content and category are required.", "warning")
             return redirect(url_for('main.submit_suggestion'))
@@ -2814,16 +2836,16 @@ def submit_suggestion():
         new_suggestion = Suggestion(
             content=content,
             category=category,
-            user_id=None if is_anonymous else session['student']
+            user_id=session['student']
         )
         db.session.add(new_suggestion)
         create_admin_notification(
             'suggestion',
-            f'New anonymous suggestion received in category: {category}.',
+            f'New suggestion received in category: {category}.',
             'main.admin_suggestions',
         )
         db.session.commit()
-        flash("Your suggestion has been submitted anonymously.", "success")
+        flash("Your suggestion has been submitted.", "success")
         return redirect(url_for('main.home'))
 
     return render_template("submit_suggestion.html", categories=SUGGESTION_CATEGORIES)
@@ -2842,7 +2864,11 @@ def admin_suggestions():
     if category_filter != 'All':
         query = query.filter_by(category=category_filter)
 
-    suggestions = query.order_by(Suggestion.timestamp.desc()).all()
+    suggestions = db.session.query(Suggestion, Student.name, Student.department).outerjoin(
+        Student, Suggestion.user_id == Student.student_id
+    ).filter(query.whereclause if query.whereclause is not None else True).order_by(
+        Suggestion.timestamp.desc()
+    ).all()
     return render_template("admin_suggestions.html", suggestions=suggestions, current_status=status_filter, current_category=category_filter, categories=SUGGESTION_CATEGORIES)
 
 @bp.route('/admin/suggestions/<int:suggestion_id>/update', methods=['POST'])
@@ -3067,6 +3093,54 @@ def reply_to_feedback(id):
     flash('Reply sent to the student.')
     return redirect(url_for('main.admin_feedback'))
 
+
+@bp.route('/admin/feedback/<int:id>/delete', methods=['POST'])
+@require_csrf
+def delete_feedback(id):
+    if 'admin' not in session:
+        return redirect(url_for('main.admin_login'))
+
+    feedback = Feedback.query.get_or_404(id)
+    try:
+        db.session.delete(feedback)
+        db.session.commit()
+        flash('Feedback deleted successfully.', 'success')
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception('Failed to delete feedback %s', id)
+        flash('Unable to delete feedback. Please try again.', 'danger')
+    return redirect(url_for('main.admin_feedback'))
+
+
+@bp.route('/admin/feedback/delete-selected', methods=['POST'])
+@require_csrf
+def delete_feedback_bulk():
+    if 'admin' not in session:
+        return redirect(url_for('main.admin_login'))
+
+    ids_to_delete = request.form.getlist('feedback_ids', type=int)
+    if not ids_to_delete:
+        flash('No feedback selected for deletion.', 'warning')
+        return redirect(url_for('main.admin_feedback'))
+
+    feedbacks = Feedback.query.filter(Feedback.id.in_(ids_to_delete)).all()
+    if not feedbacks:
+        flash('No matching feedback found for deletion.', 'warning')
+        return redirect(url_for('main.admin_feedback'))
+
+    try:
+        deleted_count = len(feedbacks)
+        for feedback in feedbacks:
+            db.session.delete(feedback)
+        db.session.commit()
+        flash(f'{deleted_count} feedback entries deleted successfully.', 'success')
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception('Failed to bulk delete feedback')
+        flash('Unable to delete selected feedback. Please try again.', 'danger')
+    return redirect(url_for('main.admin_feedback'))
+
+
 @bp.route('/admin/reports')
 def admin_reports():
     if 'admin' not in session:
@@ -3079,8 +3153,12 @@ def admin_reports():
         query = query.filter_by(status=status)
     if report_type:
         query = query.filter_by(report_type=report_type)
-    reports = query.order_by(Report.timestamp.desc()).all()
-    for report in reports:
+    reports = db.session.query(Report, Student.name, Student.department).outerjoin(
+        Student, Report.user_id == Student.student_id
+    ).filter(query.whereclause if query.whereclause is not None else True).order_by(
+        Report.timestamp.desc()
+    ).all()
+    for report, _, _ in reports:
         report.duplicate_count = (Report.query.filter_by(item_type=report.item_type, item_id=report.item_id)
                                   .filter(Report.item_type.isnot(None), Report.item_id.isnot(None)).count())
     return render_template("admin_reports.html", reports=reports, current_status=status, current_type=report_type)
@@ -3122,6 +3200,53 @@ def update_report_status(id):
     report.status = status
     db.session.commit()
     flash('Report status updated.')
+    return redirect(url_for('main.admin_reports'))
+
+
+@bp.route('/admin/reports/<int:id>/delete', methods=['POST'])
+@require_csrf
+def delete_report(id):
+    if 'admin' not in session:
+        return redirect(url_for('main.admin_login'))
+
+    report = Report.query.get_or_404(id)
+    try:
+        db.session.delete(report)
+        db.session.commit()
+        flash('Report deleted successfully.', 'success')
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception('Failed to delete report %s', id)
+        flash('Unable to delete report. Please try again.', 'danger')
+    return redirect(url_for('main.admin_reports'))
+
+
+@bp.route('/admin/reports/delete-selected', methods=['POST'])
+@require_csrf
+def delete_reports_bulk():
+    if 'admin' not in session:
+        return redirect(url_for('main.admin_login'))
+
+    ids_to_delete = request.form.getlist('report_ids', type=int)
+    if not ids_to_delete:
+        flash('No reports selected for deletion.', 'warning')
+        return redirect(url_for('main.admin_reports'))
+
+    reports = Report.query.filter(Report.id.in_(ids_to_delete)).all()
+    if not reports:
+        flash('No matching reports found for deletion.', 'warning')
+        return redirect(url_for('main.admin_reports'))
+
+    try:
+        deleted_count = len(reports)
+        for report in reports:
+            db.session.delete(report)
+        db.session.commit()
+        flash(f'{deleted_count} reports deleted successfully.', 'success')
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception('Failed to bulk delete reports')
+        flash('Unable to delete selected reports. Please try again.', 'danger')
     return redirect(url_for('main.admin_reports'))
 
 
@@ -3886,10 +4011,10 @@ def user_preview(student_id):
                 self.is_admin_profile = True
         student = MockAdmin()
 
-    pic = student.profile_pic or 'default.jpg'
+    pic_url = profile_pic_url(student.profile_pic, student.name)
     html = f"""
     <div class="text-center">
-        <img src="/static/media/{pic}" class="rounded-circle shadow-sm mb-2 border" style="width: 70px; height: 70px; object-fit: cover;">
+        <img src="{pic_url}" class="rounded-circle shadow-sm mb-2 border" style="width: 70px; height: 70px; object-fit: cover;">
         <h6 class="fw-bold mb-1 text-truncate">{escape(student.name or '')}</h6>
         <p class="small text-muted mb-3"><span class="badge bg-light text-dark border">{escape(student.department)}</span></p>
         <a href="/profile/{student.student_id}" class="btn btn-sm btn-primary rounded-pill px-4">View Profile</a>
@@ -4399,7 +4524,7 @@ def submit_report():
                 flash("Invalid screenshot file type.")
 
         new_report = Report(
-            user_id=None if request.form.get('is_anonymous') else session['student'],
+            user_id=session['student'],
             report_type=report_type,
             description=description.strip(),
             item_type=item_type,
@@ -4869,7 +4994,7 @@ def gallery():
     events = Event.query.filter(Event.image_file.isnot(None)).all()
     for e in events:
         m_type = get_media_type(e.image_file)
-        if m_type:
+        if m_type and uploaded_media_exists(e.image_file):
             gallery_items.append({
                 'src': e.image_file,
                 'caption': e.title,
@@ -4884,7 +5009,7 @@ def gallery():
     news = NewsPost.query.filter(NewsPost.image_file.isnot(None)).all()
     for n in news:
         m_type = get_media_type(n.image_file)
-        if m_type:
+        if m_type and uploaded_media_exists(n.image_file):
             gallery_items.append({
                 'src': n.image_file,
                 'caption': n.content,
@@ -5106,7 +5231,7 @@ def api_get_events():
                 'date': event.date,
                 'department': event.department,
                 'posted_by': event.posted_by,
-                'image_url': url_for('static', filename='media/' + event.image_file, _external=True) if event.image_file else None
+                'image_url': media_url(event.image_file, external=True)
             } for event in events
         ]
     })
@@ -5121,7 +5246,7 @@ def api_get_news():
             'user_name': post.user_name,
             'user_id': post.user_id,
             'timestamp': post.timestamp.isoformat(),
-            'image_url': url_for('static', filename='media/' + post.image_file, _external=True) if post.image_file else None,
+            'image_url': media_url(post.image_file, external=True),
             'like_count': post.likes.count()
         } for post in posts
     ])
@@ -5318,6 +5443,9 @@ def create_app(config_object=None):
 
         return dict(
             csrf_token=csrf_token,
+            media_url=media_url,
+            media_exists=uploaded_media_exists,
+            profile_pic_url=profile_pic_url,
             unread_count=unread_count,
             unread_message_count=unread_message_count,
             admin_unread_count=admin_unread_count,
@@ -5448,9 +5576,13 @@ def create_app(config_object=None):
         'admin_notifications': 'main.admin_notifications',
         'admin_feedback': 'main.admin_feedback',
         'reply_to_feedback': 'main.reply_to_feedback',
+        'delete_feedback': 'main.delete_feedback',
+        'delete_feedback_bulk': 'main.delete_feedback_bulk',
         'admin_reports': 'main.admin_reports',
         'reply_to_report': 'main.reply_to_report',
         'update_report_status': 'main.update_report_status',
+        'delete_report': 'main.delete_report',
+        'delete_reports_bulk': 'main.delete_reports_bulk',
         'action_report': 'main.action_report',
         'admin_recovery_requests': 'main.admin_recovery_requests',
         'issue_admin_recovery_link': 'main.issue_admin_recovery_link',

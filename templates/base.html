@@ -502,8 +502,8 @@
                         <div class="dropdown">
                             <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" aria-label="Profile menu">
                                 <div class="position-relative d-inline-block">
-                                    {% if current_user_pic %}
-                                    <img src="{{ url_for('static', filename='media/' + current_user_pic) }}" class="rounded-circle object-fit-cover shadow-sm border border-white" style="width: 32px; height: 32px;">
+                                {% if media_url(current_user_pic) %}
+                                    <img src="{{ media_url(current_user_pic) }}" class="rounded-circle object-fit-cover shadow-sm border border-white" style="width: 32px; height: 32px;">
                                     {% else %}
                                     <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                                         <i class="fas fa-user small"></i>
@@ -736,8 +736,8 @@
         </a>
         {% if session.get('student') %}
         <a href="{{ url_for('main.student_profile') }}" class="{% if request.endpoint in ['main.student_profile', 'main.view_profile', 'main.student_settings'] %}active{% endif %}" aria-label="Profile">
-            {% if current_user_pic %}
-            <img src="{{ url_for('static', filename='media/' + current_user_pic) }}" class="mobile-avatar" alt="">
+        {% if media_url(current_user_pic) %}
+            <img src="{{ media_url(current_user_pic) }}" class="mobile-avatar" alt="">
             {% else %}
             <i class="fas fa-circle-user"></i>
             {% endif %}

@@ -54,7 +54,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% for s in suggestions %}
+                        {% for s, student_name, student_dept in suggestions %}
                         <tr>
                             <td class="ps-4 text-muted">#{{ s.id }}</td>
                             <td><span class="badge bg-info text-dark">{{ s.category }}</span></td>
@@ -63,7 +63,10 @@
                                 <small class="text-muted d-block mt-1">{{ s.timestamp | time_ago }}</small>
                             </td>
                             <td>
-                                {% if s.user_id %}{{ s.user_id }}{% else %}<span class="text-muted fst-italic">Anonymous</span>{% endif %}
+                                {% if s.user_id %}
+                                    <div>{{ student_name or 'Unknown Student' }}</div>
+                                    <small class="text-muted">{{ student_dept or 'Unknown Dept' }} ({{ s.user_id }})</small>
+                                {% else %}<span class="text-muted fst-italic">Unknown Student</span>{% endif %}
                             </td>
                             <td>
                                 <form action="{{ url_for('main.update_suggestion_status', suggestion_id=s.id) }}" method="POST" class="d-inline">

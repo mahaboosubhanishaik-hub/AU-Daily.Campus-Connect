@@ -61,8 +61,9 @@
         {% for item in items %}
         <div class="col-md-6 col-lg-4">
             <div class="card h-100 shadow-sm border-0 rounded-4 {% if item.is_resolved %}bg-light opacity-75{% endif %}">
-                {% if item.image_file %}
-                <img src="{{ url_for('static', filename='media/' + item.image_file) }}" class="card-img-top rounded-top-4" style="height: 200px; object-fit: cover;" alt="{{ item.item_name }}">
+                {% set item_media_url = media_url(item.image_file) %}
+                {% if item_media_url %}
+                <img src="{{ item_media_url }}" class="card-img-top rounded-top-4" style="height: 200px; object-fit: cover;" alt="{{ item.item_name }}">
                 {% else %}
                 <div class="card-img-top bg-light d-flex align-items-center justify-content-center rounded-top-4" style="height: 200px;">
                     <i class="fas fa-image fa-3x text-muted opacity-25"></i>

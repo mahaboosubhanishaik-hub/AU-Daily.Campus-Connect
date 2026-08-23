@@ -74,8 +74,9 @@
                                     <td><span class="badge bg-secondary">{{ notice.department }}</span></td>
                                     <td class="text-muted small">{{ notice.timestamp | time_ago }}</td>
                                     <td>
-                                        {% if notice.file_path %}
-                                        <a href="{{ url_for('static', filename='media/' + notice.file_path) }}" class="btn btn-sm btn-outline-secondary" download><i class="fas fa-download"></i></a>
+                                        {% set notice_file_url = media_url(notice.file_path) %}
+                                        {% if notice_file_url %}
+                                        <a href="{{ notice_file_url }}" class="btn btn-sm btn-outline-secondary" download><i class="fas fa-download"></i></a>
                                         {% else %}
                                         <span class="text-muted small">None</span>
                                         {% endif %}

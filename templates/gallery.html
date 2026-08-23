@@ -9,6 +9,7 @@
     
     <div class="row g-4">
         {% for img in images %}
+        {% set img_url = media_url(img.src) %}
         <div class="col-sm-6 col-lg-4">
             <div class="card border-0 shadow-sm h-100 transition-all hover-shadow">
                 <!-- Image Thumbnail -->
@@ -16,13 +17,13 @@
                     {% if img.media_type == 'video' %}
                         <div class="position-relative w-100 h-100 bg-black d-flex align-items-center justify-content-center">
                             <!-- Use #t=1.0 to grab a frame at 1 second for thumbnail -->
-                            <video src="{{ url_for('static', filename='media/' + img.src) }}#t=1.0" class="w-100 h-100" style="object-fit: cover; opacity: 0.7;"></video>
+                            <video src="{{ img_url }}#t=1.0" class="w-100 h-100" style="object-fit: cover; opacity: 0.7;"></video>
                             <div class="position-absolute text-white">
                                 <i class="fas fa-play-circle fa-3x shadow-sm"></i>
                             </div>
                         </div>
                     {% else %}
-                        <img src="{{ url_for('static', filename='media/' + img.src) }}" class="w-100 h-100" alt="Gallery Image" style="object-fit: cover; transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <img src="{{ img_url }}" class="w-100 h-100" alt="Gallery Image" style="object-fit: cover; transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
                     {% endif %}
                 </div>
                 
@@ -74,6 +75,7 @@
 
 {% block modals %}
 {% for img in images %}
+{% set img_url = media_url(img.src) %}
 <!-- Full Screen Modal -->
 <div class="modal fade" id="imgModal{{ loop.index }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -83,16 +85,16 @@
                 
                 {% if img.media_type == 'video' %}
                     <video controls class="img-fluid rounded shadow-lg w-100" style="max-height: 85vh;" autoplay>
-                        <source src="{{ url_for('static', filename='media/' + img.src) }}">
+                        <source src="{{ img_url }}">
                         Your browser does not support the video tag.
                     </video>
                 {% else %}
-                    <img src="{{ url_for('static', filename='media/' + img.src) }}" class="img-fluid rounded shadow-lg" style="max-height: 85vh;">
+                    <img src="{{ img_url }}" class="img-fluid rounded shadow-lg" style="max-height: 85vh;">
                 {% endif %}
 
                 <div class="mt-2 d-flex justify-content-center align-items-center gap-2">
                      <span class="badge bg-dark">{{ img.user }}</span>
-                     <a href="{{ url_for('static', filename='media/' + img.src) }}" download class="btn btn-sm btn-light rounded-pill fw-bold"><i class="fas fa-download me-1"></i> Download</a>
+                     <a href="{{ img_url }}" download class="btn btn-sm btn-light rounded-pill fw-bold"><i class="fas fa-download me-1"></i> Download</a>
                 </div>
             </div>
         </div>

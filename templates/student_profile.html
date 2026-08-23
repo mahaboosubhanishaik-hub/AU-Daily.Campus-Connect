@@ -7,8 +7,8 @@
         <div class="card border-0 shadow-sm text-center p-4 h-100">
             <div class="card-body">
                 <div class="position-relative d-inline-block mb-3">
-                    {% if student.profile_pic %}
-                        <img src="{{ url_for('static', filename='media/' + student.profile_pic) }}" class="rounded-circle shadow-sm object-fit-cover" width="120" height="120" alt="Profile">
+                    {% if media_url(student.profile_pic) %}
+                        <img src="{{ media_url(student.profile_pic) }}" class="rounded-circle shadow-sm object-fit-cover" width="120" height="120" alt="Profile">
                     {% else %}
                         <div class="rounded-circle bg-light d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 120px; height: 120px;">
                             <i class="fas fa-user fa-3x text-muted"></i>
@@ -44,13 +44,14 @@
                 {% for event in events %}
                 <div class="col-md-6">
                     <div class="card border-0 shadow-sm h-100">
-                        {% if event.image_file %}
+                        {% set event_media_url = media_url(event.image_file) %}
+                        {% if event_media_url %}
                             {% if event.is_video %}
                                 <video class="card-img-top" style="height: 160px; object-fit: cover;" controls>
-                                    <source src="{{ url_for('static', filename='media/' + event.image_file) }}">
+                                    <source src="{{ event_media_url }}">
                                 </video>
                             {% else %}
-                                <img src="{{ url_for('static', filename='media/' + event.image_file) }}" class="card-img-top" style="height: 160px; object-fit: cover;" alt="Event">
+                                <img src="{{ event_media_url }}" class="card-img-top" style="height: 160px; object-fit: cover;" alt="Event">
                             {% endif %}
                         {% else %}
                             <div class="card-img-top bg-light d-flex align-items-center justify-content-center text-muted" style="height: 160px;">

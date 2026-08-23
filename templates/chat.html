@@ -24,7 +24,7 @@
         <header class="ig-chat-header d-flex align-items-center">
             <a href="{{ url_for('inbox') }}" class="btn btn-light rounded-circle me-2" aria-label="Back to messages"><i class="fas fa-arrow-left"></i></a>
             <a href="{{ url_for('main.view_profile', student_id=other_user.student_id) }}" class="d-flex align-items-center text-decoration-none text-dark">
-                <img src="{{ url_for('static', filename='media/' + (other_user.profile_pic or 'default.jpg')) }}" class="ig-user-pic rounded-circle me-2" alt="{{ other_user.name }}">
+                <img src="{{ profile_pic_url(other_user.profile_pic, other_user.name) }}" class="ig-user-pic rounded-circle me-2" alt="{{ other_user.name }}">
                 <div><div class="fw-bold">{{ other_user.name }}</div><small class="text-muted">Private conversation</small></div>
             </a>
             <a href="{{ url_for('main.view_profile', student_id=other_user.student_id) }}" class="btn btn-light rounded-circle ms-auto" title="View profile"><i class="fas fa-user"></i></a>
@@ -34,12 +34,12 @@
             {% if messages %}<div class="text-center text-muted small mb-4"><span class="bg-white rounded-pill px-3 py-2 shadow-sm">Your private chat with {{ other_user.name }}</span></div>{% endif %}
             {% for msg in messages %}
                 {% if msg.sender_id == current_user %}
-                <div class="message-row mine"><div><div class="message-bubble">{% if msg.image_file %}<img src="{{ url_for('static', filename='media/' + msg.image_file) }}" class="chat-photo mb-2" alt="Shared image">{% endif %}{% if msg.content %}<div>{{ msg.content }}</div>{% endif %}</div><div class="message-meta text-end">{{ msg.timestamp | time_ago }} <form action="{{ url_for('delete_message', message_id=msg.id) }}" method="POST" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-link text-danger ms-1 p-0 align-baseline" title="Delete" onclick="return confirm('Delete this message?')"><i class="fas fa-trash-can"></i></button></form></div></div></div>
+                <div class="message-row mine"><div><div class="message-bubble">{% set msg_media_url = media_url(msg.image_file) %}{% if msg_media_url %}<img src="{{ msg_media_url }}" class="chat-photo mb-2" alt="Shared image">{% endif %}{% if msg.content %}<div>{{ msg.content }}</div>{% endif %}</div><div class="message-meta text-end">{{ msg.timestamp | time_ago }} <form action="{{ url_for('delete_message', message_id=msg.id) }}" method="POST" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-link text-danger ms-1 p-0 align-baseline" title="Delete" onclick="return confirm('Delete this message?')"><i class="fas fa-trash-can"></i></button></form></div></div></div>
                 {% else %}
-                <div class="message-row"><img src="{{ url_for('static', filename='media/' + (other_user.profile_pic or 'default.jpg')) }}" class="message-avatar" alt=""><div><div class="message-bubble">{% if msg.image_file %}<img src="{{ url_for('static', filename='media/' + msg.image_file) }}" class="chat-photo mb-2" alt="Shared image">{% endif %}{% if msg.content %}<div>{{ msg.content }}</div>{% endif %}</div><div class="message-meta">{{ msg.timestamp | time_ago }}</div></div></div>
+                <div class="message-row"><img src="{{ profile_pic_url(other_user.profile_pic, other_user.name) }}" class="message-avatar" alt=""><div><div class="message-bubble">{% set msg_media_url = media_url(msg.image_file) %}{% if msg_media_url %}<img src="{{ msg_media_url }}" class="chat-photo mb-2" alt="Shared image">{% endif %}{% if msg.content %}<div>{{ msg.content }}</div>{% endif %}</div><div class="message-meta">{{ msg.timestamp | time_ago }}</div></div></div>
                 {% endif %}
             {% else %}
-                <div class="h-100 d-flex flex-column justify-content-center align-items-center text-center text-muted"><img src="{{ url_for('static', filename='media/' + (other_user.profile_pic or 'default.jpg')) }}" class="rounded-circle mb-3 border" style="width:72px;height:72px;object-fit:cover;" alt=""><h6 class="fw-bold text-dark">{{ other_user.name }}</h6><p class="small mb-0">Send a message to start your private conversation.</p></div>
+                <div class="h-100 d-flex flex-column justify-content-center align-items-center text-center text-muted"><img src="{{ profile_pic_url(other_user.profile_pic, other_user.name) }}" class="rounded-circle mb-3 border" style="width:72px;height:72px;object-fit:cover;" alt=""><h6 class="fw-bold text-dark">{{ other_user.name }}</h6><p class="small mb-0">Send a message to start your private conversation.</p></div>
             {% endfor %}
         </section>
 

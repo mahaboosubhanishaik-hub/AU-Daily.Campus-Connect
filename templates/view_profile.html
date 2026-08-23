@@ -23,7 +23,7 @@
         <div class="profile-hero-content">
             <div class="d-flex flex-column flex-md-row gap-4 align-items-md-center">
                 <div class="position-relative align-self-start">
-                    <img src="{{ url_for('static', filename='media/' + (student.profile_pic or 'default.jpg')) }}" class="profile-avatar rounded-circle bg-white" alt="{{ student.name }} profile picture">
+                    <img src="{{ profile_pic_url(student.profile_pic, student.name) }}" class="profile-avatar rounded-circle bg-white" alt="{{ student.name }} profile picture">
                 </div>
                 <div class="flex-grow-1">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -72,7 +72,7 @@
         <div class="tab-pane fade show active" id="posts">
             <div class="row g-3">
                 {% for post in news_posts %}
-                <div class="col-md-6"><article class="card content-card h-100"><div class="card-body p-4"><div class="d-flex justify-content-between mb-3"><span class="badge text-bg-light rounded-pill">Campus update</span><small class="text-muted">{{ post.timestamp | time_ago }}</small></div><p class="mb-3">{{ post.content }}</p>{% if post.image_file %}<img src="{{ url_for('static', filename='media/' + post.image_file) }}" class="img-fluid rounded-3 w-100" alt="Post image">{% endif %}</div></article></div>
+                <div class="col-md-6"><article class="card content-card h-100"><div class="card-body p-4"><div class="d-flex justify-content-between mb-3"><span class="badge text-bg-light rounded-pill">Campus update</span><small class="text-muted">{{ post.timestamp | time_ago }}</small></div><p class="mb-3">{{ post.content }}</p>{% set post_media_url = media_url(post.image_file) %}{% if post_media_url %}<img src="{{ post_media_url }}" class="img-fluid rounded-3 w-100" alt="Post image">{% endif %}</div></article></div>
                 {% else %}
                 <div class="col-12"><div class="card content-card"><div class="card-body text-center py-5 text-muted"><i class="fas fa-pen-to-square fa-2x mb-3"></i><p class="mb-0">No campus posts published yet.</p></div></div></div>
                 {% endfor %}

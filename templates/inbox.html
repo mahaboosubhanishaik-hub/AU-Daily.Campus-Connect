@@ -13,7 +13,7 @@
                     {% for conv in conversations %}
                     <a href="{{ url_for('chat', student_id=conv.user.student_id) }}" class="list-group-item list-group-item-action p-3 d-flex align-items-center">
                         <div class="position-relative d-inline-block me-3">
-                            <img src="{{ url_for('static', filename='media/' + (conv.user.profile_pic or 'default.jpg')) }}" class="rounded-circle border" style="width: 50px; height: 50px; object-fit: cover;">
+                            <img src="{{ profile_pic_url(conv.user.profile_pic, conv.user.name) }}" class="rounded-circle border" style="width: 50px; height: 50px; object-fit: cover;">
                         </div>
                         <div class="flex-grow-1 min-vw-0">
                             <div class="d-flex justify-content-between align-items-center mb-1">
