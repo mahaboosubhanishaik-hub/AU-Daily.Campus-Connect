@@ -97,6 +97,37 @@ class LoginFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["Location"], "http://localhost/")
 
+    def test_login_succeeds_when_rate_limit_table_is_missing(self):
+        self._create_admin()
+        self.app_module.AuthRateLimit.__table__.drop(self.app_module.db.engine)
+
+        with self.client.session_transaction() as sess:
+            sess['_csrf_token'] = 'test-csrf-token'
+
+        response = self.client.post(
+            "/admin/login",
+            data={
+                "admin_id": "12345678",
+                "password": "@admin",
+                "csrf_token": "test-csrf-token",
+            },
+            follow_redirects=False,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "http://localhost/admin/dashboard")
+
+    def test_development_seed_adds_default_admin_when_other_admins_exist(self):
+        self._create_admin(admin_id="admin", password="Admin@12345")
+
+        self.app_module._seed_development_accounts()
+
+        seeded_admin = self.app_module.Admin.query.filter_by(admin_id="12345678").first()
+        self.assertIsNotNone(seeded_admin)
+        self.assertTrue(
+            self.app_module.check_password_hash(seeded_admin.password, "@admin")
+        )
+
     def test_reset_password_requires_matching_confirmation(self):
         student = self._create_student()
         token = self.app_module.password_reset_serializer.dumps(
@@ -184,6 +215,42 @@ class LoginFlowTests(unittest.TestCase):
         self.assertIsNone(self.app_module.Poll.query.get(poll.id))
         self.assertIsNone(self.app_module.PollOption.query.get(option.id))
         self.assertIsNone(self.app_module.PollVote.query.get(vote.id))
+
+    def test_polls_page_renders_delete_form_for_existing_poll(self):
+        student = self._create_student()
+        poll = self.app_module.Poll(question="Test Poll", created_by=student.student_id)
+        option = self.app_module.PollOption(text="Yes", poll=poll)
+        self.app_module.db.session.add(poll)
+        self.app_module.db.session.add(option)
+        self.app_module.db.session.commit()
+
+        with self.client.session_transaction() as sess:
+            sess["student"] = student.student_id
+
+        response = self.client.get("/polls")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(f"/delete_poll/{poll.id}".encode(), response.data)
+
+    def test_poll_creator_can_delete_poll(self):
+        student = self._create_student()
+        poll = self.app_module.Poll(question="Test Poll", created_by=student.student_id)
+        self.app_module.db.session.add(poll)
+        self.app_module.db.session.commit()
+        poll_id = poll.id
+
+        with self.client.session_transaction() as sess:
+            sess["student"] = student.student_id
+            sess["_csrf_token"] = "test-csrf-token"
+
+        response = self.client.post(
+            f"/delete_poll/{poll_id}",
+            data={"csrf_token": "test-csrf-token"},
+            follow_redirects=False,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIsNone(self.app_module.Poll.query.get(poll_id))
 
     def test_clear_login_rate_limit_falls_back_when_db_is_unavailable(self):
         with patch.object(

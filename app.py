@@ -80,9 +80,9 @@ def development_database_url(app, db_url):
     if running_on_render:
         return db_url
 
-    fallback_enabled = os.getenv("LOCAL_DB_FALLBACK", "false").lower() in {"1", "true", "yes"}
     use_remote_database = os.getenv("USE_REMOTE_DATABASE", "").lower() in {"1", "true", "yes"}
-    if not fallback_enabled or use_remote_database:
+    fallback_disabled = os.getenv("LOCAL_DB_FALLBACK", "true").lower() in {"0", "false", "no"}
+    if fallback_disabled or use_remote_database:
         return db_url
 
     fallback_url = local_sqlite_url(app)
@@ -110,14 +110,36 @@ def seed_development_accounts(app):
 
 def _seed_development_accounts():
     created = []
-    admin_id = os.getenv("INITIAL_ADMIN_ID", "admin")
-    admin_password = os.getenv("INITIAL_ADMIN_PASSWORD", "Admin@12345")
-    if Admin.query.count() == 0:
-        db.session.add(Admin(
-            admin_id=admin_id,
-            password=generate_password_hash(admin_password),
-        ))
-        created.append(f"admin '{admin_id}'")
+
+    def ensure_development_admin(admin_id, admin_password):
+        if not admin_id or not admin_password:
+            return
+        admin = Admin.query.filter_by(admin_id=admin_id).first()
+        if not admin:
+            db.session.add(Admin(
+                admin_id=admin_id,
+                password=generate_password_hash(admin_password),
+            ))
+            created.append(f"admin '{admin_id}'")
+            return
+
+        try:
+            admin_password_matches = check_password_hash(admin.password, admin_password)
+        except (TypeError, ValueError):
+            admin_password_matches = hmac.compare_digest(admin.password or "", admin_password)
+        if not admin_password_matches:
+            admin.password = generate_password_hash(admin_password)
+            created.append(f"repaired admin '{admin_id}'")
+
+    ensure_development_admin(
+        os.getenv("INITIAL_ADMIN_ID", "12345678"),
+        os.getenv("INITIAL_ADMIN_PASSWORD", "@admin"),
+    )
+
+    # Keep the newer local fallback account usable for anyone who already
+    # followed the previously logged development credentials.
+    if not os.getenv("INITIAL_ADMIN_ID") and not os.getenv("INITIAL_ADMIN_PASSWORD"):
+        ensure_development_admin("admin", "Admin@12345")
 
     if Student.query.count() == 0:
         dev_student_id = os.getenv("DEV_STUDENT_ID")
@@ -280,6 +302,7 @@ def rate_limit_reached(key, limit, window):
     try:
         row = AuthRateLimit.query.filter_by(key=key).first()
     except Exception:
+        db.session.rollback()
         return False
     return bool(row and row.window_started_at > datetime.now() - window and row.attempt_count >= limit)
 
@@ -297,6 +320,7 @@ def record_rate_limit_attempt(key, window):
             row.attempt_count += 1
         db.session.commit()
     except Exception:
+        db.session.rollback()
         # The login flow should remain usable even if the rate-limit table is temporarily unavailable.
         return
 
@@ -829,7 +853,6 @@ def _handle_login_attempt(user_model, user_id_attr, submitted_id, submitted_pass
         db.session.flush()
 
     password_ok = bool(user and submitted_password and verify_password_and_upgrade(user, submitted_password))
-    print("ACTUAL LOGIN:", bool(user), password_ok)
     env_password_ok = bool(submitted_password and env_login_password_matches(user_model, submitted_id, submitted_password))
     if env_password_ok and (user or user_model is Admin):
         repaired_user = ensure_env_login_account(user_model, submitted_id, submitted_password)
@@ -1066,6 +1089,7 @@ class Poll(db.Model):
     created_by = db.Column(db.String(100))
     timestamp = db.Column(db.DateTime, default=datetime.now, index=True)
     options = db.relationship('PollOption', backref='poll', lazy=True, cascade="all, delete-orphan")
+    votes = db.relationship('PollVote', backref='poll', lazy=True, cascade="all, delete-orphan")
 
 class PollOption(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -2581,6 +2605,22 @@ def vote(poll_id, option_id):
         db.session.rollback()
         flash("You have already voted on this poll.")
 
+    return redirect(url_for('main.polls'))
+
+
+@bp.route('/delete_poll/<int:poll_id>', methods=['POST'])
+@require_csrf
+def delete_poll(poll_id):
+    if 'student' not in session and 'admin' not in session:
+        return redirect(url_for('auth.student_login'))
+
+    poll = Poll.query.get_or_404(poll_id)
+    if 'admin' not in session and poll.created_by != session.get('student'):
+        abort(403)
+
+    db.session.delete(poll)
+    db.session.commit()
+    flash("Poll deleted.")
     return redirect(url_for('main.polls'))
 
 
